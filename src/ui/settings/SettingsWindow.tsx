@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { open as openNativeFilePicker } from "@tauri-apps/plugin-dialog";
-import type { AccentColor, AppPreferences, GaugeId, InstalledApplication, Screen, Theme } from "../types";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { AccentColor, AppPreferences, DisplayOption, GaugeId, InstalledApplication, Screen, Theme } from "../types";
 
 const sections = [
   ["appearance", "Appearance"],
@@ -47,9 +47,11 @@ export function SettingsWindow() {
   });
   const [preferences, setPreferences] = useState<AppPreferences | null>(null);
   const [apps, setApps] = useState<InstalledApplication[]>([]);
+  const [displayOptions, setDisplayOptions] = useState<DisplayOption[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [mangohudLogDirectory, setMangohudLogDirectory] = useState("~/.local/share/MangoHud");
+  const [installingWindowHelper, setInstallingWindowHelper] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -58,10 +60,12 @@ export function SettingsWindow() {
     void Promise.all([
       invoke<AppPreferences>("load_app_preferences"),
       invoke<InstalledApplication[]>("list_applications"),
-    ]).then(([stored, installed]) => {
+      invoke<DisplayOption[]>("list_display_options"),
+    ]).then(([stored, installed, displays]) => {
       if (!active) return;
       setPreferences(stored);
       setApps(installed);
+      setDisplayOptions(displays);
     }).catch((reason: unknown) => setError(`Could not load settings: ${String(reason)}`));
     void invoke<string>("get_mangohud_log_directory").then((path) => { if (active) setMangohudLogDirectory(path); }).catch(() => undefined);
     void listen<AppPreferences>("preferences-updated", (event) => {
@@ -104,12 +108,8 @@ export function SettingsWindow() {
   const chooseApp = async () => {
     if (!preferences || preferences.launcher_app_ids.length >= 12) return;
     try {
-      const path = await openNativeFilePicker({
-        title: "Choose an application to add",
-        defaultPath: "/usr/share/applications",
-        filters: [{ name: "Linux application launchers", extensions: ["desktop"] }],
-      });
-      if (!path || Array.isArray(path)) return;
+      const path = await invoke<string | null>("pick_launcher_desktop_file");
+      if (!path) return;
       const desktopId = path.split(/[\\/]/).pop();
       const app = apps.find((candidate) => candidate.desktop_id === desktopId);
       if (!app) {
@@ -126,23 +126,27 @@ export function SettingsWindow() {
     }
   };
 
+  const installWindowHelper = async () => {
+    setInstallingWindowHelper(true);
+    setError("");
+    setStatus("");
+    try {
+      setStatus(await invoke<string>("install_kwin_window_placement"));
+    } catch (reason) {
+      setError(`Could not install the window placement helper: ${String(reason)}`);
+    } finally {
+      setInstallingWindowHelper(false);
+    }
+  };
+
   const removeApp = (app: InstalledApplication) => {
     if (!preferences) return;
     void save({ launcher_app_ids: preferences.launcher_app_ids.filter((id) => id !== app.desktop_id) });
   };
 
-  const applyWindowSize = async () => {
-    if (!preferences) return;
-    try {
-      await invoke("set_main_window_size", { width: preferences.window_width, height: preferences.window_height });
-      setStatus("Main window resized");
-    } catch (reason) {
-      setError(String(reason));
-    }
-  };
-
   if (!preferences) return <main className="settings-window-loading">{error || "Loading settings…"}</main>;
   const accent = accentValue(preferences.accent_color);
+  const selectedMonitor = preferences.touchscreen_monitor || displayOptions.find((display) => !display.is_primary)?.id || displayOptions[0]?.id || "";
   const fpsConfig = `alpha=0,background_alpha=0,autostart_log=1,log_interval=500,output_folder=${mangohudLogDirectory}`;
   const fpsLaunchOption = `MANGOHUD_CONFIG='${fpsConfig.replaceAll("'", "'\\''")}' mangohud %command%`;
 
@@ -156,7 +160,7 @@ export function SettingsWindow() {
       </aside>
 
       <main className="settings-window-content">
-        <div className="settings-page-heading"><h1>{sections.find(([id]) => id === section)?.[1]}</h1><span role="status">{status}</span></div>
+        <div className="settings-page-heading"><h1>{sections.find(([id]) => id === section)?.[1]}</h1><span role="status">{status}</span><button className="settings-close-button" onClick={() => void getCurrentWindow().close()} aria-label="Close settings">×</button></div>
 
         {section === "appearance" && <>
           <SettingsGroup className="appearance-settings-group" title="Appearance" description="Choose the colors used throughout Ctrlboard.">
@@ -217,10 +221,13 @@ export function SettingsWindow() {
           <p className="settings-hint">The same app list is available from the launcher’s press-and-hold edit mode.</p>
         </SettingsGroup>}
 
-        {section === "display" && <SettingsGroup className="display-settings-group" title="Main window" description="Set the starting size for the touch-screen control panel.">
-          <div className="settings-size-fields"><label>Width <span>px</span><input type="number" min="640" max="3840" value={preferences.window_width} onChange={(event) => void save({ window_width: Number(event.target.value) })}/></label><span className="size-times">×</span><label>Height <span>px</span><input type="number" min="420" max="2160" value={preferences.window_height} onChange={(event) => void save({ window_height: Number(event.target.value) })}/></label></div>
-          <div className="settings-display-actions"><button className="settings-secondary-button" onClick={() => void save({ window_width: 1024, window_height: 600 })}>Reset to 1024 × 600</button><button className="settings-primary-button" onClick={() => void applyWindowSize()}>Apply to main window</button></div>
-          <p className="settings-hint">Changes are saved as your next startup size. Applying resizes the open main window now.</p>
+        {section === "display" && <SettingsGroup className="display-settings-group" title="Touchscreen display" description="Ctrlboard opens borderless, fullscreen, and below other windows on this display.">
+          <SettingsSwitch title="Launch when I sign in" detail={import.meta.env.DEV ? "Startup uses the production build. This development build will leave its startup launcher unchanged." : "Start Ctrlboard automatically when your desktop session begins."} checked={preferences.launch_at_startup} disabled={import.meta.env.DEV} onChange={(value) => void save({ launch_at_startup: value })} />
+          <div className="settings-control-row"><div><strong>Touchscreen monitor</strong><small>Choose the display used by the fullscreen control panel.</small></div><select value={selectedMonitor} onChange={(event) => void save({ touchscreen_monitor: event.target.value })} disabled={displayOptions.length === 0} aria-label="Touchscreen monitor">
+            {displayOptions.length === 0 ? <option value="">No displays detected</option> : displayOptions.map((display) => <option key={display.id} value={display.id}>{display.label}</option>)}
+          </select></div>
+          <p className="settings-hint">If no monitor is selected yet, Ctrlboard defaults to the smallest non-primary display.</p>
+          <div className="settings-control-row"><div><strong>Open other apps on the primary display</strong><small>Install and enable a KWin script for newly opened application windows. Existing windows and dialogs stay where they are.</small></div><button className="settings-add-app" type="button" onClick={() => void installWindowHelper()} disabled={installingWindowHelper}>{installingWindowHelper ? "Installing…" : "Install helper"}</button></div>
         </SettingsGroup>}
 
         {section === "about" && <SettingsGroup title="About Ctrlboard" description="A tactile desktop control panel for Linux.">

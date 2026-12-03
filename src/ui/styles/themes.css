@@ -82,10 +82,6 @@
     color-mix(in srgb, var(--accent) 13%, #383a40) var(--range-value) 100%
   );
 }
-.theme-contrast .level-row input[type="range"]::-webkit-slider-thumb,
-.theme-contrast .level-row input[type="range"]::-moz-range-thumb {
-  background: linear-gradient(145deg, #fff, #c9d1dc);
-}
 .theme-contrast .app-name {
   color: #f7f8fb;
 }

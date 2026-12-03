@@ -104,6 +104,8 @@
 }
 .settings-page-heading h1 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 650; letter-spacing: -0.25px; }
 .settings-page-heading > span { color: var(--muted); font-size: 12px; }
+.settings-close-button { width: 36px; height: 36px; border: 1px solid var(--settings-border); border-radius: 8px; background: var(--settings-panel); color: var(--text); font-size: 24px; line-height: 1; cursor: pointer; }
+.settings-close-button:hover { background: var(--settings-panel-hover); }
 .settings-group { margin: 0 0 26px; }
 .settings-group-heading { margin-bottom: 11px; }
 .settings-group-heading h2 { margin: 0; font-size: 14px; font-weight: 650; }

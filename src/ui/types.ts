@@ -49,7 +49,11 @@ export type AppPreferences = {
   window_width: number;
   window_height: number;
   launcher_app_ids: string[];
+  launch_at_startup: boolean;
+  touchscreen_monitor: string;
 };
+
+export type DisplayOption = { id: string; label: string; is_primary: boolean };
 
 export type InstalledApplication = {
   desktop_id: string;
@@ -75,6 +79,8 @@ export const defaultAppPreferences: AppPreferences = {
   window_width: 1024,
   window_height: 600,
   launcher_app_ids: [],
+  launch_at_startup: false,
+  touchscreen_monitor: "",
 };
 
 export type AudioOutput = {

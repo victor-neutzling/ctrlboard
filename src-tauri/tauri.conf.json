@@ -17,16 +17,24 @@
         "height": 860,
         "minWidth": 640,
         "minHeight": 420,
-        "resizable": true
+        "resizable": true,
+        "decorations": false
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png"],
+    "icon": [
+      "icons/icon.png"
+    ],
     "category": "Utility",
-    "shortDescription": "A tactile desktop control panel"
+    "shortDescription": "A tactile desktop control panel",
+    "resources": {
+      "../integrations/kwin/open-on-primary/": "kwin/open-on-primary/"
+    }
   }
 }

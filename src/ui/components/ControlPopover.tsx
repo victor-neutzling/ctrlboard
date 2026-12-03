@@ -34,7 +34,11 @@ export function ControlPopover({ anchor, title, theme, visualStyle, accent, onCl
   }, [anchor]);
 
   useEffect(() => {
+    const openedAt = performance.now();
     const closeOnOutsidePointer = (event: PointerEvent) => {
+      // A touch release can produce a follow-up pointer event after a
+      // long-press menu is mounted. Give that opening gesture time to finish.
+      if (performance.now() - openedAt < 500) return;
       if (!panel.current?.contains(event.target as Node)) onClose();
     };
     const closeOnEscape = (event: KeyboardEvent) => {

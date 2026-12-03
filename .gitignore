@@ -26,3 +26,6 @@ dist/
 .vite/
 .eslintcache
 *.tsbuildinfo
+
+# Local release verification checklist
+/readiness.txt

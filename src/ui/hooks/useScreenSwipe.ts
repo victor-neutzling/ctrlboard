@@ -9,6 +9,9 @@ type SwipeStart = {
   y: number;
   pointerId: number;
   baseX: number;
+  pageWidth: number;
+  step: number;
+  origin: number;
   lastX: number;
   lastTime: number;
   velocityX: number;
@@ -31,6 +34,15 @@ export function useScreenSwipe(
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     const target = event.target instanceof Element ? event.target : null;
+    // Control-panel buttons use press-and-hold to open menus. Capturing those
+    // pointers for page swipes can cancel the touch interaction on release.
+    if (
+      screen === "controls" &&
+      target?.closest("button, input, select, textarea, a, [role='button'], [role='switch']")
+    ) {
+      swipeStart.current = null;
+      return;
+    }
     if (target?.closest("input, select, textarea, [role='switch']")) {
       swipeStart.current = null;
       return;
@@ -41,7 +53,7 @@ export function useScreenSwipe(
     const captureTarget = target?.closest("button, [role='button'], [data-long-press-target='true']") ?? event.currentTarget;
     captureTarget.setPointerCapture(event.pointerId);
     const pageIndex = screenOrder.indexOf(screen);
-    const { step, origin } = getTrackMetrics(track);
+    const { pageWidth, step, origin } = getTrackMetrics(track);
     const baseX = origin - pageIndex * step;
     if (track) {
       track.style.transition = "none";
@@ -53,6 +65,9 @@ export function useScreenSwipe(
       y: event.clientY,
       pointerId: event.pointerId,
       baseX,
+      pageWidth,
+      step,
+      origin,
       lastX: event.clientX,
       lastTime: event.timeStamp,
       velocityX: 0,
@@ -70,10 +85,9 @@ export function useScreenSwipe(
     start.lastX = event.clientX;
     start.lastTime = event.timeStamp;
 
-    const { step, origin } = getTrackMetrics(track);
     const proposedX = start.baseX + deltaX;
-    const minX = origin - 2 * step;
-    const maxX = origin;
+    const minX = start.origin - 2 * start.step;
+    const maxX = start.origin;
     const settledX = Math.max(minX, Math.min(maxX, proposedX));
     const resistedX =
       proposedX === settledX
@@ -92,8 +106,7 @@ export function useScreenSwipe(
 
     const track = trackRef.current;
     if (!track) return;
-    const { pageWidth } = getTrackMetrics(track);
-    const enoughDistance = Math.abs(dx) > pageWidth * 0.18;
+    const enoughDistance = Math.abs(dx) > start.pageWidth * 0.18;
     const quickFlick = Math.abs(dx) > 40 && Math.abs(start.velocityX) > 0.55;
 
     if ((enoughDistance || quickFlick) && Math.abs(dx) > Math.abs(dy) * 1.25) {

@@ -3,7 +3,6 @@ import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { open as openNativeFilePicker } from "@tauri-apps/plugin-dialog";
 import { ControlsScreen } from "./components/screens/ControlsScreen";
 import { GaugesScreen } from "./components/screens/GaugesScreen";
 import { LauncherScreen } from "./components/screens/LauncherScreen";
@@ -123,7 +122,6 @@ function Dashboard() {
     notify(application ? `${application.name} · preview action` : "Application is no longer installed");
   }, [installedApps, isNative, notify]);
 
-  const addLauncherApp = (id: string) => persistPreferences({ ...preferences, launcher_app_ids: Array.from(new Set([...preferences.launcher_app_ids, id])) });
   const removeLauncherApp = (id: string) => persistPreferences({ ...preferences, launcher_app_ids: preferences.launcher_app_ids.filter((item) => item !== id) });
   const removeGauge = (id: GaugeId) => {
     const visibleGauges = preferences.visible_gauges.filter((item) => item !== id);
@@ -135,29 +133,9 @@ function Dashboard() {
       return;
     }
     try {
-      const path = await openNativeFilePicker({
-        title: "Choose an application to add",
-        defaultPath: "/usr/share/applications",
-        filters: [{ name: "Linux application launchers", extensions: ["desktop"] }],
-      });
-      if (!path || Array.isArray(path)) return;
-      const desktopId = path.split(/[\\/]/).pop();
-      const application = installedApps.find((candidate) => candidate.desktop_id === desktopId);
-      if (!application) {
-        notify("Choose an installed .desktop application launcher");
-        return;
-      }
-      if (preferences.launcher_app_ids.length >= 12) {
-        notify("The launcher can hold up to 12 apps");
-        return;
-      }
-      if (preferences.launcher_app_ids.includes(application.desktop_id)) {
-        notify(`${application.name} is already in the launcher`);
-        return;
-      }
-      addLauncherApp(application.desktop_id);
+      await invoke("open_settings_window", { section: "launcher" });
     } catch (error) {
-      notify(`Could not open the application selector: ${String(error)}`);
+      notify(`Could not open app settings: ${String(error)}`);
     }
   };
 

@@ -173,4 +173,15 @@ export const GaugesScreen = memo(function GaugesScreen({
       )}
     </section>
   );
+}, (previous, next) => {
+  if (previous.active || next.active) return false;
+  return (
+    previous.light === next.light &&
+    previous.visibleGauges === next.visibleGauges &&
+    previous.compactMode === next.compactMode &&
+    previous.theme === next.theme &&
+    previous.visualStyle === next.visualStyle &&
+    previous.accent === next.accent &&
+    previous.editing === next.editing
+  );
 });

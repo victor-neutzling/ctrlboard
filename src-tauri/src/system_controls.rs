@@ -836,10 +836,9 @@ fn open_settings_value(section: &str) -> Result<(), String> {
     } else {
         ("gnome-control-center", &[gnome_panel])
     };
-    Command::new(program)
-        .args(args)
-        .spawn()
-        .map(|_| ())
+    let mut command = Command::new(program);
+    command.args(args);
+    crate::spawn_desktop_command(command)
         .map_err(|error| format!("Could not open {section} settings with {program}: {error}"))
 }
 

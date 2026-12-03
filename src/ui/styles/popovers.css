@@ -121,8 +121,9 @@
 .application-volume-row input {
   grid-column: 1 / -1;
   width: 100%;
+  min-height: 44px;
   accent-color: var(--accent);
-  touch-action: pan-y;
+  touch-action: none;
 }
 .settings-shortcut-content p,
 .popover-message {
