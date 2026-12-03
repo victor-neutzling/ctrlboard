@@ -17,20 +17,17 @@ type Props = {
   onRemove: (desktopId: string) => void;
 };
 
-const MAX_LAUNCHER_APPS = 12;
+const MAX_LAUNCHER_APPS = 16;
 
 export const LauncherScreen = memo(function LauncherScreen({ apps, theme, visualStyle, accent, editing, onEdit, onDone, onLaunch, onPickApp, onRemove }: Props) {
   const [pendingRemoval, setPendingRemoval] = useState<InstalledApplication | null>(null);
   const hold = useLongPress(() => onEdit());
   const canAddApps = apps.length < MAX_LAUNCHER_APPS;
-  const cardCount = apps.length + (editing && canAddApps ? 1 : 0) || 1;
-  const columns = cardCount <= 6 ? 3 : cardCount <= 12 ? 4 : 5;
-  const gridStyle = { "--launcher-columns": columns, "--launcher-rows": Math.ceil(cardCount / columns) } as CSSProperties;
   const openAppPicker = () => { onEdit(); onPickApp(); };
 
   return (
     <section className={`deck-screen ${editing ? "launcher-editing" : ""}`}>
-      <div className="app-grid" style={gridStyle}>
+      <div className="app-grid">
         {apps.map((app) => (
           <div key={app.desktop_id} className="launcher-card-wrap">
             <button type="button" className="app-card" {...hold} onClick={() => editing ? onDone() : onLaunch(app.desktop_id)} aria-label={app.name}>

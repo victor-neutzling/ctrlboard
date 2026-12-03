@@ -106,7 +106,7 @@ export function SettingsWindow() {
   };
 
   const chooseApp = async () => {
-    if (!preferences || preferences.launcher_app_ids.length >= 12) return;
+    if (!preferences || preferences.launcher_app_ids.length >= 16) return;
     try {
       const path = await invoke<string | null>("pick_launcher_desktop_file");
       if (!path) return;
@@ -217,7 +217,7 @@ export function SettingsWindow() {
             <div className="settings-app-info"><strong>{app.name}</strong><small title={app.command}>{app.command || app.desktop_id}</small><small className="settings-app-path" title={app.desktop_path}>{app.desktop_path}</small></div>
             <button className="settings-app-remove" onClick={() => removeApp(app)} aria-label={`Remove ${app.name}`}>Remove</button>
           </article>)}</div>
-          <button className="settings-add-app" onClick={() => void chooseApp()} disabled={preferences.launcher_app_ids.length >= 12}><span>+</span>{preferences.launcher_app_ids.length >= 12 ? "Launcher is full" : "Add application…"}</button>
+          <button className="settings-add-app" onClick={() => void chooseApp()} disabled={preferences.launcher_app_ids.length >= 16}><span>+</span>{preferences.launcher_app_ids.length >= 16 ? "Launcher is full" : "Add application…"}</button>
           <p className="settings-hint">The same app list is available from the launcher’s press-and-hold edit mode.</p>
         </SettingsGroup>}
 

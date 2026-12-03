@@ -601,7 +601,7 @@ fn save_app_preferences(app: tauri::AppHandle, preferences: AppPreferences) -> R
         || !(300..=1200).contains(&preferences.long_press_duration_ms)
         || !(640..=3840).contains(&preferences.window_width)
         || !(420..=2160).contains(&preferences.window_height)
-        || preferences.launcher_app_ids.len() > 12
+        || preferences.launcher_app_ids.len() > 16
     {
         return Err("One or more settings are outside the supported range".into());
     }
