@@ -1,4 +1,9 @@
-- integrate with touch screen
-- change click events to touch events 
-- prevent mouse from jumping to wherever i touch
 - add a first-launch setup and instructions screen for touchscreen/display setup, startup launch, and the optional KWin window-placement helper
+- find a way to prevent touch keyboard from opening on main screen
+- add a proper icon, and maybe hide it from the app bar
+- add something to make already-open apps clicked on app launcher to just rise to the top
+- somehow fix the window management thing if possible.
+- adapt for other linux devices (should work rn, but might not)
+- make volume and brightess change more instant
+- prevent buttons under blur from being touchable when you have a popover menu open
+- add more customization. transparent background/walpaper? rounded cards? ridiculous webgl driven liquid glass?

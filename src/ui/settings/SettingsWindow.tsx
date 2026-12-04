@@ -227,7 +227,7 @@ export function SettingsWindow() {
             {displayOptions.length === 0 ? <option value="">No displays detected</option> : displayOptions.map((display) => <option key={display.id} value={display.id}>{display.label}</option>)}
           </select></div>
           <p className="settings-hint">If no monitor is selected yet, Ctrlboard defaults to the smallest non-primary display.</p>
-          <div className="settings-control-row"><div><strong>Open other apps on the primary display</strong><small>Install and enable a KWin script for newly opened application windows. Existing windows and dialogs stay where they are.</small></div><button className="settings-add-app" type="button" onClick={() => void installWindowHelper()} disabled={installingWindowHelper}>{installingWindowHelper ? "Installing…" : "Install helper"}</button></div>
+          <div className="settings-control-row"><div><strong>Open other apps on the primary display</strong><small>Install and enable a KWin script for newly opened application windows to show up in the primary monitor instead of the Ctrlboard touchscreen monitor. **WARNING** - this will prevent apps from launching in other monitors, you can revert this setting by deleting the generated script at Settings - Window Management - KWin Scripts.</small></div><button className="settings-add-app" type="button" onClick={() => void installWindowHelper()} disabled={installingWindowHelper}>{installingWindowHelper ? "Installing…" : "Install helper"}</button></div>
         </SettingsGroup>}
 
         {section === "about" && <SettingsGroup title="About Ctrlboard" description="A tactile desktop control panel for Linux.">
